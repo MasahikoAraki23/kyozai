@@ -1,0 +1,463 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*,*::before,*::after{box-sizing:border-box}body{margin:0;font-size:14px;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+.backlink{display:inline-block;margin:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;font-weight:700;color:inherit;opacity:.75;text-decoration:none;font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif}.backlink:hover{opacity:1;text-decoration:underline}</style>
+<title>流れ図じゃんけん</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDGothic:wght@400;700&display=swap">
+<style>
+/* Layout: 左に「あそぶ画面」、プログラムを開くと右に「中身（流れ図／VBA）」が並ぶ。実行中の記号と行を蛍光ペンで塗る */
+:root{
+  --bg:#F4F7FB; --grid:#DCE4EF; --card:#FFFFFF; --ink:#1C2840; --sub:#5B6782;
+  --line:#8592AB; --hl:#FFE257; --hl-ink:#1C2840; --done:#E6EEF9; --accent:#2F5BD3; --accent-bg:#E8EEFD;
+  --win:#1F8A5B; --lose:#C8473B; --draw:#8A6D12; --ok-bg:#E2F4EA; --ng-bg:#FBE7E4;
+  --kw:#2453C4; --str:#B2402F; --cm:#2E7D46; --code-bg:#F7F9FC;
+  --f-display:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-mono:"BIZ UDGothic","Osaka-Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161F; --grid:#1D2533; --card:#18202C; --ink:#E4E9F3; --sub:#9AA6BD;
+  --line:#5E6A82; --hl:#F2C832; --hl-ink:#16110A; --done:#223047; --accent:#7EA2FF; --accent-bg:#1F2B47;
+  --win:#4CC28D; --lose:#F07B6E; --draw:#E2C25A; --ok-bg:#16352A; --ng-bg:#3D1F1C;
+  --kw:#8FB0FF; --str:#F29A85; --cm:#72C98C; --code-bg:#141B26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161F; --grid:#1D2533; --card:#18202C; --ink:#E4E9F3; --sub:#9AA6BD;
+  --line:#5E6A82; --hl:#F2C832; --hl-ink:#16110A; --done:#223047; --accent:#7EA2FF; --accent-bg:#1F2B47;
+  --win:#4CC28D; --lose:#F07B6E; --draw:#E2C25A; --ok-bg:#16352A; --ng-bg:#3D1F1C;
+  --kw:#8FB0FF; --str:#F29A85; --cm:#72C98C; --code-bg:#141B26; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;}
+.wrap{max-width:1180px;margin:0 auto;padding-block:24px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin-bottom:18px}
+.ttl{display:flex;flex-direction:column;gap:4px;min-width:0}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,4.4vw,38px);margin:0;letter-spacing:.02em}
+header p{margin:0;color:var(--sub);font-size:15px}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.open{border:2px solid var(--ink);background:var(--ink);color:var(--card);font-family:var(--f-display);font-weight:800;font-size:16px;border-radius:999px;padding:9px 20px;cursor:pointer}
+.open[aria-pressed="true"]{background:var(--card);color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:minmax(0,560px);justify-content:center;gap:20px;align-items:start}
+.grid.split{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);justify-content:stretch}
+@media (max-width:900px){.grid.split{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1.5px solid var(--grid);border-radius:14px;padding:20px;min-width:0}
+.label{font-size:12px;letter-spacing:.12em;color:var(--sub);font-weight:700;margin:0 0 10px}
+
+/* あそぶ画面 */
+.versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px}
+.side .who{font-size:13px;color:var(--sub);font-weight:700}
+.hand{width:clamp(96px,20vw,140px);aspect-ratio:1;max-width:100%;border-radius:50%;display:grid;place-items:center;
+  font-size:clamp(50px,10vw,74px);background:var(--done);border:2px solid var(--grid);transition:transform .25s}
+.hand.small{font-size:clamp(26px,5vw,34px);letter-spacing:-.1em}
+.hand.pop{transform:scale(1.08)}
+.vs{font-family:var(--f-display);font-weight:800;color:var(--sub);font-size:18px}
+.result{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,5.4vw,42px);text-align:center;min-height:1.5em;margin:14px 0 14px}
+.result.win{color:var(--win)}.result.lose{color:var(--lose)}.result.draw{color:var(--draw)}
+.result.call{color:var(--ink)}
+.result.idle{color:var(--sub);font-size:18px;font-weight:500;padding-top:10px}
+.startbtn{display:block;margin:0 auto 16px;border:2px solid var(--ink);background:var(--hl);color:var(--hl-ink);font-family:var(--f-display);font-weight:800;font-size:19px;border-radius:12px;padding:10px 36px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.startbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.choose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.choose button,.startbtn{transition:transform .08s,box-shadow .08s}
+.choose button{cursor:pointer;border:2px solid var(--ink);background:var(--card);
+  border-radius:12px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--ink)}
+.choose button:hover{background:var(--done)}
+.choose button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.choose button:disabled,.startbtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.choose .e{font-size:36px;line-height:1.1}
+.choose .n{font-family:var(--f-display);font-weight:800;font-size:17px}
+.guide{margin:14px 0 0;font-size:14px;color:var(--sub);text-align:center;min-height:1.5em}
+
+/* プログラム */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.badge{font-size:11px;padding:1px 6px;border-radius:999px;font-weight:700}
+.badge.ng{background:var(--lose);color:#fff} .badge.ok{background:var(--win);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 12px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);font-weight:700}
+.viewseg{border:2px solid var(--ink)}
+.viewseg button{padding:8px 22px;font-size:15px;font-weight:700}
+.vars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.var{border:1.5px solid var(--grid);border-radius:10px;padding:5px 8px;text-align:center;min-width:0}
+.var span{display:block;font-size:11px;color:var(--sub)}
+.var b{font-family:var(--f-mono);font-size:17px;border-radius:6px;padding:0 6px;transition:background .2s}
+.var b.flash{background:var(--hl);color:var(--hl-ink)}
+
+.flow svg{width:100%;height:auto;display:block;max-width:440px;margin:0 auto}
+.nd .sh{fill:var(--card);stroke:var(--ink);stroke-width:1.6;transition:fill .2s}
+.nd text{fill:var(--ink);font-family:var(--f-body);font-size:13.5px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.nd.blank .sh{stroke:var(--accent);stroke-dasharray:6 4;stroke-width:2.2;fill:var(--accent-bg)}
+.nd.blank text.bt{fill:var(--accent)}
+.nd.done .sh{fill:var(--done)}
+.nd.active .sh{fill:var(--hl);stroke-width:2.6;stroke-dasharray:none}
+.nd.active text{fill:var(--hl-ink)}
+.eg{fill:none;stroke:var(--line);stroke-width:1.6;transition:stroke .2s}
+.eg.on{stroke:var(--ink);stroke-width:3}
+.yn{fill:var(--sub);font-family:var(--f-mono);font-size:12px}
+.mk-off{fill:var(--line)} .mk-on{fill:var(--ink)}
+
+.code{background:var(--code-bg);border:1.5px solid var(--grid);border-radius:10px;padding:10px 0;overflow-x:auto;font-family:var(--f-mono);font-size:14px;line-height:1.75}
+.cl{display:block;white-space:pre;padding:0 14px;min-width:max-content}
+.cl.active{background:var(--hl);color:var(--hl-ink)}
+.cl.active .kw,.cl.active .str,.cl.active .cm{color:var(--hl-ink)}
+.kw{color:var(--kw);font-weight:700} .str{color:var(--str)} .cm{color:var(--cm)}
+.cblank{display:inline-block;min-width:4.5em;text-align:center;border-bottom:2px dashed var(--accent);color:var(--accent);font-weight:700}
+
+.say{min-height:3.2em;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--done);font-size:15px;line-height:1.6}
+
+.fix{margin-top:14px;border:2px dashed var(--accent);background:var(--accent-bg);border-radius:12px;padding:14px}
+.fix h3{font-family:var(--f-display);font-weight:800;font-size:17px;margin:0 0 6px}
+.fix p{margin:0 0 10px;font-size:14px;line-height:1.7}
+.fixrows{display:flex;flex-direction:column;gap:8px}
+.fr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--grid);border-radius:10px;padding:8px 10px}
+.fr.ok{background:var(--ok-bg);border-color:var(--win)} .fr.ng{background:var(--ng-bg);border-color:var(--lose)}
+.fr .q{font-weight:700;font-size:14px;min-width:8.5em}
+.fr .no{font-family:var(--f-display);font-weight:800;font-size:20px;color:var(--accent);min-width:1.4em;text-align:center}
+.fr.ok .no{color:var(--win)} .fr.ng .no{color:var(--lose)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:700;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.fr .judge{margin-left:auto;font-family:var(--f-display);font-weight:800;font-size:18px}
+.fr.ok .judge{color:var(--win)} .fr.ng .judge{color:var(--lose)}
+.fixbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--card);border-radius:10px;padding:6px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.fb{font-weight:700;font-size:14px}
+.fb.ok{color:var(--win)} .fb.ng{color:var(--lose)}
+.donebox{margin-top:14px;border:2px solid var(--win);background:var(--ok-bg);border-radius:12px;padding:12px 14px;font-weight:700;color:var(--win);font-size:15px}
+
+.foot{margin-top:22px;display:flex;justify-content:flex-end}
+.reset{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:13px;cursor:pointer}
+.reset.warn{color:var(--lose);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="ttl">
+      <h1>流れ図じゃんけん</h1>
+      <p id="lead">スタートを押してから、グー・チョキ・パーを選んでね。</p>
+    </div>
+    <button type="button" class="open" id="openProg" aria-pressed="false">プログラムの中身を見る</button>
+  </header>
+
+  <div class="grid" id="grid">
+    <section class="panel" aria-label="じゃんけん">
+      <div class="versus">
+        <div class="side"><div class="who">あなた</div><div class="hand" id="pHand">？</div></div>
+        <div class="vs">VS</div>
+        <div class="side"><div class="who">コンピュータ</div><div class="hand small" id="cHand">✊✌️✋</div></div>
+      </div>
+      <div class="result idle" id="result" aria-live="polite">スタートを押してね</div>
+      <button type="button" class="startbtn" id="bStart">スタート</button>
+      <div class="choose">
+        <button type="button" id="b0" data-p="0" disabled><span class="e">✊</span><span class="n">グー</span></button>
+        <button type="button" id="b1" data-p="1" disabled><span class="e">✌️</span><span class="n">チョキ</span></button>
+        <button type="button" id="b2" data-p="2" disabled><span class="e">✋</span><span class="n">パー</span></button>
+      </div>
+      <p class="guide" id="guide"></p>
+    </section>
+
+    <section class="panel" id="progPane" aria-label="プログラムの中身" hidden>
+      <div class="tabs" id="tabs" role="group" aria-label="どのボタンの手順を見るか"></div>
+      <div class="bar">
+        <div class="seg viewseg" role="group" aria-label="表示の切り替え">
+          <button type="button" id="vFlow" aria-pressed="true">流れ図</button>
+          <button type="button" id="vCode" aria-pressed="false">VBA</button>
+        </div>
+        <div class="seg" role="group" aria-label="動く速さ">
+          <button type="button" id="sp0" data-ms="1300">ゆっくり</button>
+          <button type="button" id="sp1" data-ms="750" aria-pressed="true">ふつう</button>
+          <button type="button" id="sp2" data-ms="250">はやい</button>
+        </div>
+      </div>
+      <div class="vars">
+        <div class="var"><span>乱数（Ransu）</span><b id="vR">―</b></div>
+        <div class="var"><span>相手（Aite）</span><b id="vA">―</b></div>
+        <div class="var"><span>結果の表示</span><b id="vK">―</b></div>
+      </div>
+      <div class="flow" id="flowView"></div>
+      <div id="codeView" hidden></div>
+      <p class="say" id="say" aria-live="polite">ボタンを押すと、そのボタンの手順が上から順番に光ります。</p>
+      <div id="fixArea"></div>
+    </section>
+  </div>
+
+  <div class="foot"><button type="button" class="reset" id="reset">パーボタンを未完成にもどす（先生用）</button></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const HN=['ぐー','ちょき','ぱー'], HJ=['グー','チョキ','パー'], EM=['✊','✌️','✋'], IMG=['gu','choki','pa'];
+const RES=[['あいこ','勝ち','負け'],['負け','あいこ','勝ち'],['勝ち','負け','あいこ']];
+const LAB=['あいこ','勝ち','負け'];
+const NUM=['⑴','⑵','⑶'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let paAns=[null,null,null], paMarks=[null,null,null];
+let open=false, tab='start', view='flow', ms=750, running=false;
+let st={ransu:null,aite:null,kekka:null};
+
+/* ---------- 手順のデータ（流れ図とコードの両方をここから作る） ---------- */
+function proc(key){
+  if(key==='start') return {
+    title:'スタート', label:'スタートを押したとき', sub:'StartButton_Click', cmt:'スタートボタンを押したときの処理', selVar:'Ransu', selJ:'乱数',
+    pre:[{fl:['結果 ← "じゃんけーん"'],code:['KekkaLabel.Caption = <s>"じゃんけーん"</s>']},
+         {fl:['乱数 ← 1〜3 の乱数'],code:['Ransu = Int(3 * Rnd + 1)   <c>\' 1から3の乱数を発生</c>']}],
+    cases:[0,1,2].map(k=>({cond:`乱数 ＝ ${k+1}`,cs:`Case ${k+1}`,fl:[`相手 ← "${HN[k]}"`],code:[`Aite = <s>"${HN[k]}"</s>`]}))
+  };
+  const p={gu:0,choki:1,pa:2}[key];
+  return {
+    title:HJ[p], label:`${HJ[p]}を押したとき`, sub:`${['Gu','Choki','Pa'][p]}Button_Click`, cmt:`${HJ[p]}のボタンを押したときの処理`, selVar:'Aite', selJ:'相手',
+    pre:[],
+    cases:[0,1,2].map(a=>{
+      const r=p===2?paAns[a]:RES[p][a];
+      return {cond:`相手 ＝ ${HN[a]}`,cs:`Case <s>"${HN[a]}"</s>`,blank:r==null,res:r,
+        fl:['相手の手を表示', r==null?`結果 ← （ ${NUM[a]} ）`:(p===2?`${NUM[a]} 結果 ← "${r}"`:`結果 ← "${r}"`)],
+        code:[`AiteImage.Picture = LoadPicture(<s>"janken_${IMG[a]}.jpg"</s>)`,
+              r==null?`KekkaLabel.Caption = <span class="cblank">${NUM[a]}</span>`:(p===2?`KekkaLabel.Caption = <s>"${r}"</s>   <c>' ${NUM[a]}</c>`:`KekkaLabel.Caption = <s>"${r}"</s>`)]};
+    })
+  };
+}
+const KEYS=['start','gu','choki','pa'];
+
+/* ---------- 流れ図をかく ---------- */
+const CX=118, DW=78, DH=30, BX=228, BW=164, RAIL=402;
+function drawFlow(key){
+  const P=proc(key); let y=10, s='';
+  const nodes=[], edges=[];
+  const tspans=(lines,x,cy,cls)=>lines.map((t,i)=>`<tspan x="${x}" y="${cy+(i-(lines.length-1)/2)*18}"${cls&&i===lines.length-1?` class="${cls}"`:''}>${t}</tspan>`).join('');
+  nodes.push(`<g class="nd" id="n-begin"><rect class="sh" x="${CX-90}" y="${y}" width="180" height="34" rx="17"/><text x="${CX}" y="${y+17}">${P.label}</text></g>`);
+  let prevBottom=y+34, prevId='b';
+  P.pre.forEach((b,i)=>{
+    y=prevBottom+28;
+    edges.push(`<path class="eg" id="e-${prevId}" d="M${CX} ${prevBottom}V${y}" marker-end="url(#arr)"/>`);
+    nodes.push(`<g class="nd" id="n-pre${i}"><rect class="sh" x="${CX-100}" y="${y}" width="200" height="36"/><text x="${CX}" y="${y+18}">${tspans(b.fl,CX,y+18)}</text></g>`);
+    prevBottom=y+36; prevId='p'+i;
+  });
+  const cys=[];
+  P.cases.forEach((c,k)=>{
+    y=prevBottom+30;
+    edges.push(`<path class="eg" id="e-${prevId}" d="M${CX} ${prevBottom}V${y}" marker-end="url(#arr)"/>`);
+    if(k>0) s+=`<text class="yn" x="${CX+8}" y="${prevBottom+18}">No</text>`;
+    const cy=y+DH; cys.push(cy);
+    nodes.push(`<g class="nd" id="n-d${k}"><polygon class="sh" points="${CX},${y} ${CX+DW},${cy} ${CX},${cy+DH} ${CX-DW},${cy}"/><text x="${CX}" y="${cy}">${c.cond}</text></g>`);
+    const h=c.fl.length>1?52:36;
+    edges.push(`<path class="eg" id="e-y${k}" d="M${CX+DW} ${cy}H${BX}" marker-end="url(#arr)"/>`);
+    s+=`<text class="yn" x="${CX+DW+6}" y="${cy-8}">Yes</text>`;
+    nodes.push(`<g class="nd${c.blank?' blank':''}" id="n-a${k}"><rect class="sh" x="${BX}" y="${cy-h/2}" width="${BW}" height="${h}"/><text x="${BX+BW/2}" y="${cy}">${tspans(c.fl,BX+BW/2,cy,c.blank?'bt':'')}</text></g>`);
+    prevBottom=cy+DH; prevId='n'+k;
+  });
+  const mergeY=prevBottom+34;
+  edges.push(`<path class="eg" id="e-n${P.cases.length-1}" d="M${CX} ${prevBottom}V${mergeY}"/>`);
+  s+=`<text class="yn" x="${CX+8}" y="${prevBottom+18}">No</text>`;
+  cys.forEach((cy,k)=>edges.push(`<path class="eg" id="e-r${k}" d="M${BX+BW} ${cy}H${RAIL}V${mergeY}H${CX}"/>`));
+  const endY=mergeY+26;
+  edges.push(`<path class="eg" id="e-f" d="M${CX} ${mergeY}V${endY}" marker-end="url(#arr)"/>`);
+  nodes.push(`<g class="nd" id="n-end"><rect class="sh" x="${CX-55}" y="${endY}" width="110" height="34" rx="17"/><text x="${CX}" y="${endY+17}">終了</text></g>`);
+  const H=endY+44;
+  $('flowView').innerHTML=`<svg viewBox="0 0 412 ${H}" role="img" aria-label="${P.label}の流れ図">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path class="mk-off" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="arrOn" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path class="mk-on" d="M0 0L10 5L0 10z"/></marker></defs>
+    ${edges.join('')}${s}${nodes.join('')}</svg>`;
+}
+
+/* ---------- コードをかく ---------- */
+function drawCode(key){
+  const P=proc(key), L=[];
+  const fmt=t=>t.replace(/<s>(.*?)<\/s>/g,'<span class="str">$1</span>').replace(/<c>(.*?)<\/c>/g,'<span class="cm">$1</span>');
+  const kw=t=>t.replace(/\b(Private Sub|End Sub|Select Case|End Select|Case|Dim|As Integer|Int|Rnd)\b/g,'<span class="kw">$1</span>');
+  const add=(ind,t,k)=>L.push(`<span class="cl" data-k="${k||''}">${'    '.repeat(ind)}${t}</span>`);
+  add(0,`<span class="cm">'${P.cmt}</span>`,'');
+  add(0,kw(`Private Sub ${P.sub}()`),'begin');
+  P.pre.forEach((b,i)=>b.code.forEach(t=>add(1,kw(fmt(t)),'pre'+i)));
+  add(1,kw(`Select Case ${P.selVar}`),'d0');
+  P.cases.forEach((c,k)=>{add(2,kw(fmt(c.cs)),'d'+k);c.code.forEach(t=>add(3,kw(fmt(t)),'a'+k));});
+  add(1,kw('End Select'),'end');
+  add(0,kw('End Sub'),'end');
+  $('codeView').innerHTML=`<div class="code">${L.join('')}</div>`;
+}
+
+/* ---------- パーの完成エリア ---------- */
+const paDone=()=>paAns.every((v,a)=>v===RES[2][a]);
+function drawFix(){
+  if(tab!=='pa'){$('fixArea').innerHTML='';return;}
+  if(paDone()){$('fixArea').innerHTML=`<div class="donebox">パーボタンが完成しました！ パーを押して、正しく動くか確かめよう。</div>`;return;}
+  $('fixArea').innerHTML=`<div class="fix"><h3>パーボタンを完成させよう</h3>
+    <p>グーやチョキの手順とくらべると、パーには<b>結果を表示する命令</b>が書かれていません。自分がパーのとき、相手の手ごとに結果はどうなる？ 流れ図（VBA）の空欄⑴〜⑶に入る結果を選ぼう。</p>
+    <div class="fixrows">${[0,1,2].map(a=>`<div class="fr ${paMarks[a]||''}"><span class="no">${NUM[a]}</span><span class="q">相手が「${HN[a]}」なら</span><div class="chips">${
+      LAB.map((l,j)=>`<button type="button" id="fx${a}-${j}" data-a="${a}" data-l="${l}" aria-pressed="${paAns[a]===l}">${l}</button>`).join('')
+    }</div><span class="judge">${paMarks[a]==='ok'?'○':paMarks[a]==='ng'?'×':''}</span></div>`).join('')}</div>
+    <div class="fixbar"><button type="button" class="btn" id="fxCheck">答え合わせ</button><span class="fb" id="fxFb" aria-live="polite"></span></div></div>`;
+  $('fixArea').querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{
+    if(running)return;const a=+b.dataset.a;paAns[a]=b.dataset.l;paMarks[a]=null;
+    renderProg();
+  }));
+  $('fxCheck').addEventListener('click',()=>{
+    if(running)return;
+    if(paAns.some(v=>v==null)){$('fxFb').className='fb ng';$('fxFb').textContent='まだ選んでいないところがあります。';return;}
+    paMarks=paAns.map((v,a)=>v===RES[2][a]?'ok':'ng');
+    renderProg();
+    if(!paDone()){$('fxFb').className='fb ng';$('fxFb').textContent='×のところを考え直そう。パーを押して試してもいいよ。';}
+  });
+}
+
+function drawTabs(){
+  $('tabs').innerHTML=KEYS.map(k=>{
+    const P=proc(k);
+    const bd=k==='pa'?(paDone()?'<span class="badge ok">完成</span>':'<span class="badge ng">未完成</span>'):'';
+    return `<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${tab===k}">${P.title}ボタン${bd}</button>`;
+  }).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(running)return;tab=b.dataset.k;renderProg();}));
+}
+function renderProg(){drawTabs();drawFlow(tab);drawCode(tab);drawFix();}
+
+/* ---------- 表示切り替え ---------- */
+$('openProg').addEventListener('click',()=>{
+  if(running)return;open=!open;
+  $('progPane').hidden=!open;$('grid').classList.toggle('split',open);
+  $('openProg').setAttribute('aria-pressed',open);
+  $('openProg').textContent=open?'プログラムを閉じる':'プログラムの中身を見る';
+  if(open){renderProg();updVars();}
+});
+function setView(v){view=v;$('vFlow').setAttribute('aria-pressed',v==='flow');$('vCode').setAttribute('aria-pressed',v==='code');$('flowView').hidden=v!=='flow';$('codeView').hidden=v!=='code';}
+$('vFlow').addEventListener('click',()=>setView('flow'));
+$('vCode').addEventListener('click',()=>setView('code'));
+document.querySelectorAll('.bar .seg button[data-ms]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.bar .seg button[data-ms]').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');ms=+b.dataset.ms;
+}));
+
+/* ---------- 画面の更新 ---------- */
+let cycleT=null;
+function startCycle(){stopCycle();let i=0;$('cHand').classList.remove('small');cycleT=setInterval(()=>{$('cHand').textContent=EM[i++%3];},reduce?600:160);}
+function stopCycle(){if(cycleT){clearInterval(cycleT);cycleT=null;}}
+function pop(el){el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),250);}
+function setResult(t){
+  const r=$('result');r.textContent=t;
+  r.className='result '+(t==='勝ち'?'win':t==='負け'?'lose':t==='あいこ'?'draw':'call');
+  if(t==='勝ち')r.textContent='勝ち！';else if(t==='負け')r.textContent='負け…';else if(t==='あいこ')r.textContent='あいこ';
+}
+function flashVar(id){const b=$(id);b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),Math.max(300,ms));}
+function updVars(changed){
+  $('vR').textContent=st.ransu??'―';$('vA').textContent=st.aite==null?'―':`"${HN[st.aite]}"`;$('vK').textContent=st.kekka??'―';
+  if(changed&&open)flashVar(changed);
+}
+
+/* ---------- 実行 ---------- */
+const wait=t=>new Promise(r=>setTimeout(r,t));
+function buildSteps(key,input){
+  const P=proc(key), S=[];
+  S.push({n:'begin',e:[],say:`「${P.title}」ボタンが押されたので、この手順を上から実行します。`});
+  let prev='b';
+  P.pre.forEach((b,i)=>{
+    const st0={n:'pre'+i,e:['e-'+prev]};
+    if(key==='start'&&i===0){st0.say='結果の表示を「じゃんけーん」にします。';st0.f=()=>{st.kekka='じゃんけーん';setResult('じゃんけーん');startCycle();updVars('vK');};}
+    if(key==='start'&&i===1){st0.say=`1〜3のどれかの数をでたらめに作ります。→ 乱数 = ${input}`;st0.f=()=>{st.ransu=input;updVars('vR');};}
+    S.push(st0);prev='p'+i;
+  });
+  const val=key==='start'?input-1:st.aite;
+  let hit=-1;
+  for(let k=0;k<3;k++){
+    const yes=val===k;
+    S.push({n:'d'+k,e:['e-'+prev],say:key==='start'?`乱数は ${k+1}？ → ${yes?'Yes':'No'}`:`相手は「${HN[k]}」？ → ${yes?'Yes':'No'}`});
+    prev='n'+k;
+    if(yes){hit=k;break;}
+  }
+  if(hit>=0){
+    const c=P.cases[hit], a={n:'a'+hit,e:['e-y'+hit]};
+    if(key==='start'){a.say=`相手の手を「${HN[hit]}」に決めました。（まだ秘密です）`;a.f=()=>{st.aite=hit;updVars('vA');};}
+    else if(c.res==null){a.say=`相手の手は表示したけど…結果を表示する命令が書かれていません！`;a.f=()=>revealC(hit,null);}
+    else{a.say=`相手の手を表示して、結果を「${c.res}」にします。`;a.f=()=>revealC(hit,c.res);}
+    S.push(a);
+    S.push({n:'end',e:['e-r'+hit,'e-f'],say:key==='start'?'スタートの手順はここで終わり。次は自分の手を選ぼう。':(c.res==null?'手順が終わりました。でも結果は「じゃんけーん」のまま…。':'手順が終わりました。')});
+  }else{
+    S.push({n:'end',e:['e-n2','e-f'],say:'どれにも当てはまらなかったので、何もせずに終わります。'});
+  }
+  return S;
+}
+function revealC(k,res){
+  stopCycle();$('cHand').classList.remove('small');$('cHand').textContent=EM[k];pop($('cHand'));
+  if(res!=null){st.kekka=res;setResult(res);updVars('vK');}
+}
+
+async function run(key,input){
+  if(running)return;running=true;
+  const btns=[$('bStart'),$('b0'),$('b1'),$('b2')];btns.forEach(b=>b.disabled=true);
+  const steps=buildSteps(key,input);
+  if(open){
+    if(tab!==key){tab=key;renderProg();} else {drawFlow(tab);drawCode(tab);}
+    const delay=reduce?Math.min(ms,250):ms;
+    let prevN=null;
+    for(const s of steps){
+      document.querySelectorAll('#flowView .nd.active').forEach(n=>{n.classList.remove('active');n.classList.add('done');});
+      document.querySelectorAll('#codeView .cl.active').forEach(l=>l.classList.remove('active'));
+      s.e.forEach(id=>{const e=document.getElementById(id);if(e){e.classList.add('on');if(e.getAttribute('marker-end'))e.setAttribute('marker-end','url(#arrOn)');}});
+      const n=document.getElementById('n-'+s.n);if(n)n.classList.add('active');
+      document.querySelectorAll(`#codeView .cl[data-k="${s.n}"]`).forEach(l=>l.classList.add('active'));
+      $('say').textContent=s.say;if(s.f)s.f();
+      await wait(delay);
+    }
+  }else{
+    steps.forEach(s=>s.f&&s.f());
+  }
+  afterRun(key);
+  running=false;
+  $('bStart').disabled=false;[0,1,2].forEach(i=>$('b'+i).disabled=st.aite==null);
+}
+function afterRun(key){
+  const g=$('guide');
+  if(key==='start'){g.textContent='グー・チョキ・パーのどれかを選んでね。';return;}
+  if(key==='pa'&&!paDone()){
+    g.textContent=open?'':'あれ？ パーを押したのに、結果が出ない…？';
+    if(open)$('say').textContent+=' 下でパーの手順を完成させよう。';
+  }else g.textContent='もう一回やるなら、スタートを押してね。';
+}
+
+$('bStart').addEventListener('click',()=>{
+  if(running)return;
+  $('pHand').textContent='？';
+  run('start',Math.floor(Math.random()*3)+1);
+});
+[0,1,2].forEach(p=>$('b'+p).addEventListener('click',()=>{
+  if(running||st.aite==null)return;
+  $('pHand').textContent=EM[p];pop($('pHand'));
+  run(KEYS[p+1]);
+}));
+
+/* ---------- 先生用リセット ---------- */
+let arm=null;
+$('reset').addEventListener('click',()=>{
+  const b=$('reset');
+  if(!arm){b.textContent='もう一度押すと、パーボタンを未完成にもどします';b.classList.add('warn');arm=setTimeout(()=>{arm=null;b.textContent='パーボタンを未完成にもどす（先生用）';b.classList.remove('warn');},4000);return;}
+  clearTimeout(arm);arm=null;b.textContent='パーボタンを未完成にもどす（先生用）';b.classList.remove('warn');
+  if(running)return;
+  paAns=[null,null,null];paMarks=[null,null,null];st={ransu:null,aite:null,kekka:null};
+  stopCycle();$('cHand').classList.add('small');$('cHand').textContent='✊✌️✋';$('pHand').textContent='？';
+  $('result').className='result idle';$('result').textContent='スタートを押してね';$('guide').textContent='';
+  [0,1,2].forEach(i=>$('b'+i).disabled=true);
+  if(open){tab='start';renderProg();updVars();$('say').textContent='ボタンを押すと、そのボタンの手順が上から順番に光ります。';}
+});
+})();
+</script>
+
+</body>
+</html>
+
+</body></html>

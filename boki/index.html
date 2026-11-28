@@ -1,0 +1,435 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>簿記の仕組み体験</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDGothic:wght@400;700&display=swap">
+<style>
+/* Layout: 帳簿の赤い罫線を主役に。上に2ステップの進行、①現金出納帳 → ②仕訳と決算（左：仕訳／右：B/S・P/L） */
+:root{
+  --bg:#EDF1EA; --paper:#FFFFFF; --ink:#1E2620; --sub:#5C685F; --rule:#CF4338; --rule-soft:#EFC6C1;
+  --cell:#FFF7D1; --inc:#D63A2F; --dec:#2D6BCF; --accent:#3A8A3E; --accent-ink:#FFFFFF; --hl:#FFE45C; --hl-ink:#1E2620;
+  --card:#1F4A2C; --card-ink:#F3F8F1; --ok:#2E8B4F; --line:#C9D2C6;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-num:"BIZ UDGothic","Osaka-Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121713; --paper:#1A201B; --ink:#E5ECE5; --sub:#9DAA9F; --rule:#E2776D; --rule-soft:#4A2D2A;
+  --cell:#2C2A1A; --inc:#FF7B70; --dec:#7FA8FF; --accent:#6CC070; --accent-ink:#0E1A0F; --hl:#6B5A12; --hl-ink:#FFF6CC;
+  --card:#16301E; --card-ink:#E8F2E5; --ok:#5FCB85; --line:#2F3A31; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121713; --paper:#1A201B; --ink:#E5ECE5; --sub:#9DAA9F; --rule:#E2776D; --rule-soft:#4A2D2A;
+  --cell:#2C2A1A; --inc:#FF7B70; --dec:#7FA8FF; --accent:#6CC070; --accent-ink:#0E1A0F; --hl:#6B5A12; --hl-ink:#FFF6CC;
+  --card:#16301E; --card-ink:#E8F2E5; --ok:#5FCB85; --line:#2F3A31; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:18px}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,3.6vw,34px);margin:0;letter-spacing:.04em}
+h1 small{display:block;font-family:var(--f-body);font-weight:400;font-size:14px;color:var(--sub);letter-spacing:0;margin-top:2px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.steps{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper)}
+.steps button{border:0;background:transparent;padding:8px 16px;font-family:var(--f-display);font-weight:700;font-size:15px;cursor:pointer}
+.steps button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.steps .arrow{align-self:center;color:var(--sub);font-size:13px;padding:0 2px}
+.tbtn{border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}
+
+/* 取引カード（元アプリのメッセージ欄） */
+.card{background:var(--card);color:var(--card-ink);border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.card .meta{font-size:13px;opacity:.8;letter-spacing:.08em;font-weight:700}
+.card .txt{font-size:clamp(19px,2.4vw,24px);font-weight:700;line-height:1.5;text-wrap:balance}
+.card .txt .d{font-family:var(--f-num);margin-right:.6em}
+.word{font-size:14px;line-height:1.6;background:rgba(255,255,255,.12);border-radius:8px;padding:6px 10px;margin-top:4px}
+.hint{min-height:1.6em;margin:10px 2px 0;font-size:15px;font-weight:700;color:var(--rule);line-height:1.6}
+.hint.good{color:var(--ok)}
+
+/* ① 現金出納帳 */
+.s1{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+@media (max-width:900px){.s1{grid-template-columns:minmax(0,1fr)}}
+.book{background:var(--paper);border-radius:12px;padding:18px;margin-top:16px}
+.book h2,.stmt h3{font-family:var(--f-display);font-weight:900;text-align:center;letter-spacing:.6em;margin:0 0 12px;font-size:20px;padding-left:.6em}
+.tbl{overflow-x:auto}
+table.cb{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+table.cb th{font-weight:700;font-size:14px;padding:6px;border-bottom:2px solid var(--rule);border-top:2px solid var(--rule);letter-spacing:.3em}
+table.cb td{height:46px;padding:0 8px;border-bottom:1px dotted var(--rule-soft)}
+table.cb th+th,table.cb td+td{border-left:1px solid var(--rule)}
+table.cb .mon,table.cb .day{width:2.6em;text-align:right;font-family:var(--f-num)}
+table.cb .day{border-left:1px dotted var(--rule-soft)!important}
+table.cb .sum{min-width:9em}
+table.cb .num{width:7.5em;text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+table.cb tr.cur td{background:var(--cell)}
+table.cb tr.cur .sum{color:var(--sub)}
+.cellbtn{width:100%;height:38px;border:2px dashed var(--line);background:var(--paper);border-radius:6px;cursor:pointer;font-size:13px;color:var(--sub);font-weight:700}
+.cellbtn:hover{border-color:var(--accent);color:var(--accent)}
+.badge{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:4px;color:#fff;font-weight:700;font-size:13px;margin-right:.4em;font-family:var(--f-body);vertical-align:middle}
+.badge.in{background:var(--inc)}.badge.out{background:var(--dec)}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%,40%{background:var(--hl);color:var(--hl-ink)}100%{}}
+.shake{animation:sh .4s}
+@keyframes sh{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.point{background:var(--paper);border-radius:12px;padding:18px;border:2px solid var(--rule)}
+.point .lbl{font-size:12px;letter-spacing:.14em;color:var(--sub);font-weight:700;margin:0 0 8px}
+.point p{margin:0;font-size:17px;line-height:1.9;font-weight:700}
+.point .in{color:var(--inc)} .point .out{color:var(--dec)}
+.done-box{margin-top:16px;background:var(--paper);border-radius:12px;padding:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;border:2px solid var(--ok)}
+.done-box p{margin:0;font-size:17px;line-height:1.7;font-weight:700}
+.go{border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-weight:900;font-size:18px;border-radius:10px;padding:12px 22px;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+
+/* ② 簿記 */
+.s2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:980px){.s2{grid-template-columns:minmax(0,1fr)}}
+.left,.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.prog{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);font-weight:700}
+.prog i{width:22px;height:8px;border-radius:4px;background:var(--line);display:block}
+.prog i.d{background:var(--accent)} .prog i.c{background:var(--rule)}
+.pane{background:var(--paper);border-radius:12px;padding:18px}
+.pane .lbl{font-size:12px;letter-spacing:.14em;color:var(--sub);font-weight:700;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;min-height:52px}
+.chip{border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:10px 14px;cursor:pointer;display:inline-flex;gap:12px;align-items:baseline;font-weight:700;font-size:17px;box-shadow:0 3px 0 var(--ink)}
+.chip .v{font-family:var(--f-num)}
+.chip[aria-pressed="true"]{background:var(--hl);color:var(--hl-ink);transform:translateY(-2px)}
+.chip:disabled{opacity:.3;cursor:default;box-shadow:none;border-style:dashed}
+.chips .empty{color:var(--sub);font-size:14px;align-self:center}
+
+.journal{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--rule);border-bottom:2px solid var(--rule)}
+.zone{border:0;background:transparent;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;min-height:150px;min-width:0}
+.zone+.zone{border-left:2px solid var(--rule)}
+.zone .zh{font-family:var(--f-display);font-weight:900;text-align:center;padding:8px;border-bottom:1px solid var(--rule);letter-spacing:.3em;font-size:16px}
+.zone .zh small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--sub);letter-spacing:0}
+.zone .rows{flex:1;display:flex;flex-direction:column;padding:4px 0}
+.zone.ready .rows{background:repeating-linear-gradient(-45deg,transparent 0 10px,color-mix(in srgb,var(--hl) 35%,transparent) 10px 20px)}
+.zone:hover.ready .rows{background:color-mix(in srgb,var(--hl) 45%,transparent)}
+.jrow{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px dotted var(--rule-soft);font-size:16px}
+.jrow .v{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.ac{display:inline-block;width:5.6em;text-align:justify;text-align-last:justify;font-weight:700}
+.zone .ph{color:var(--sub);font-size:13px;text-align:center;margin:auto;padding:10px}
+.next{margin-top:14px;display:flex;justify-content:flex-end}
+
+.stmt table{border-collapse:collapse;width:100%;font-size:15px}
+.stmt .tbl{overflow-x:auto}
+.stmt table{min-width:440px}
+.stmt th{font-weight:700;font-size:13px;padding:6px;border-bottom:1px solid var(--rule);border-top:2px solid var(--rule);letter-spacing:.2em}
+.stmt td{padding:6px 10px;height:34px;border-bottom:1px dotted var(--rule-soft)}
+.stmt th:nth-child(3),.stmt td:nth-child(3){border-left:2px solid var(--rule)}
+.stmt td.v{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;width:7.5em}
+.stmt tr.tot td{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);font-weight:700}
+.stmt td.ni{color:var(--rule);font-weight:700}
+.stmt .final td.ni.v{outline:3px solid var(--rule);outline-offset:-3px}
+.stmt .cap{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:6px 2px 0}
+.stmt .empty{color:var(--sub);font-size:14px;text-align:center;padding:24px 8px}
+
+.final-box{background:var(--paper);border:2px solid var(--rule);border-radius:12px;padding:16px 18px}
+.final-box p{margin:0;font-size:17px;line-height:1.8;font-weight:700}
+.final-box .big{font-family:var(--f-num);color:var(--rule);font-size:24px}
+
+.foot{margin-top:24px;display:flex;justify-content:flex-end}
+.reset{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:13px;cursor:pointer}
+.reset.warn{color:var(--rule);font-weight:700}
+
+@media (prefers-reduced-motion:reduce){.flash,.shake{animation:none}.chip[aria-pressed="true"]{transform:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>簿記の仕組み体験<small>現金出納帳で「左と右」をつかんで、仕訳から決算まで</small></h1>
+    <div class="tools">
+      <div class="steps" role="group" aria-label="ステップ">
+        <button type="button" id="st1" aria-pressed="true">① 現金出納帳</button>
+        <span class="arrow" aria-hidden="true">▶</span>
+        <button type="button" id="st2" aria-pressed="false">② 簿記</button>
+      </div>
+      <button type="button" class="tbtn" id="snd" aria-pressed="true">音：あり</button>
+    </div>
+  </header>
+
+  <!-- ① 現金出納帳 -->
+  <section id="step1">
+    <div class="s1">
+      <div>
+        <div class="card" id="cCard"></div>
+        <p class="hint" id="cHint" aria-live="polite"></p>
+        <div class="book">
+          <h2>現金出納帳</h2>
+          <div class="tbl"><table class="cb">
+            <thead><tr><th colspan="2">月日</th><th>摘要</th><th>収入</th><th>支出</th><th>残高</th></tr></thead>
+            <tbody id="cBody"></tbody>
+          </table></div>
+        </div>
+        <div class="done-box" id="cDone" hidden>
+          <p>8月1日の残金は <span style="font-family:var(--f-num)">￥6,000</span>！<br>会社も、現金の増減を左と右に分けて記録し、現金を管理しています。</p>
+          <button type="button" class="go" id="toStep2">② 簿記にすすむ</button>
+        </div>
+      </div>
+      <aside class="point">
+        <p class="lbl">ポイント</p>
+        <p>現金は<br>増えたら <span class="in">左（収入）</span>に<br>減ったら <span class="out">右（支出）</span>に<br>記入する！</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ② 簿記 -->
+  <section id="step2" hidden>
+    <div class="s2">
+      <div class="left">
+        <div class="prog" id="prog"></div>
+        <div class="card" id="jCard"></div>
+        <div class="pane">
+          <p class="lbl">① 札をえらぶ　→　② 借方（左）か貸方（右）をクリック</p>
+          <div class="chips" id="chips"></div>
+          <p class="hint" id="jHint" aria-live="polite"></p>
+        </div>
+        <div class="pane">
+          <p class="lbl">仕訳</p>
+          <div class="journal">
+            <button type="button" class="zone" id="zD" data-s="D"><span class="zh">借方<small>左</small></span><span class="rows" id="rowsD"></span></button>
+            <button type="button" class="zone" id="zC" data-s="C"><span class="zh">貸方<small>右</small></span><span class="rows" id="rowsC"></span></button>
+          </div>
+          <div class="next"><button type="button" class="go" id="nextJ" hidden>次の取引へ</button></div>
+        </div>
+        <div class="final-box" id="finalBox" hidden>
+          <p>取引は以上で終了です。お疲れさまでした！<br>1年間の会社の利益（儲け）は <span class="big">￥680,000</span><br>貸借対照表と損益計算書の当期純利益は一致します。続きは入学後、商業科の授業で…</p>
+        </div>
+      </div>
+      <div class="right">
+        <div class="pane stmt" id="bsPane">
+          <h3>貸借対照表</h3>
+          <div id="bs"></div>
+        </div>
+        <div class="pane stmt" id="plPane">
+          <h3>損益計算書</h3>
+          <div id="pl"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot"><button type="button" class="reset" id="reset">最初からやり直す</button></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('ja-JP');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 効果音（元アプリの correct / incorrect / drum の代わり） ---------- */
+let ac=null,soundOn=true;
+function tone(seq){
+  if(!soundOn)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    let t=ac.currentTime;
+    seq.forEach(([f,d,type])=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type=type||'sine';o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);t+=d*.8;
+    });
+  }catch(e){}
+}
+const sOK=()=>tone([[880,.12],[1320,.22]]);
+const sNG=()=>tone([[196,.28,'square']]);
+const sFIN=()=>tone([[523,.14],[659,.14],[784,.14],[1047,.4]]);
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;$('snd').setAttribute('aria-pressed',soundOn);$('snd').textContent='音：'+(soundOn?'あり':'なし');});
+
+function retrigger(el,cls){if(reduce&&cls==='shake')return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+
+/* ========== ① 現金出納帳 ========== */
+const CASH=[
+  {day:1, t:'財布の中におこづかいの残り￥2,000があった。',s:'前月繰越',in:2000},
+  {day:6, t:'おこづかい￥10,000をもらった。',s:'今月分おこづかい',in:10000},
+  {day:11,t:'ゲームソフト￥3,000を買った。',s:'ゲームソフト購入',out:3000},
+  {day:19,t:'お菓子￥1,500を買った。',s:'お菓子購入',out:1500},
+  {day:24,t:'おこづかい￥5,000をもらった。',s:'臨時おこづかい',in:5000},
+  {day:27,t:'参考書￥4,000を買った。',s:'参考書購入',out:4000},
+  {day:31,t:'シャツ￥2,500を買った。',s:'シャツ購入',out:2500}
+];
+let bal=0; CASH.forEach(r=>{bal+=(r.in||0)-(r.out||0);r.bal=bal;});
+let ci=0;
+
+function renderCash(flashRow){
+  if(ci<CASH.length){
+    const r=CASH[ci];
+    $('cCard').innerHTML=`<span class="meta">取引 ${ci+1} / ${CASH.length}</span><span class="txt"><span class="d">7月${r.day}日</span>${r.t}</span>`;
+  }else{
+    $('cCard').innerHTML=`<span class="meta">現金出納帳</span><span class="txt">以上で取引は終了です。お疲れさまでした。</span>`;
+  }
+  $('cBody').innerHTML=CASH.map((r,i)=>{
+    const mon=i===0?'7':'';
+    if(i<ci){
+      return `<tr id="cr${i}"><td class="mon">${mon}</td><td class="day">${r.day}</td><td class="sum">${r.s}</td>
+        <td class="num">${r.in?`<span class="badge in">増</span>${fmt(r.in)}`:''}</td>
+        <td class="num">${r.out?`<span class="badge out">減</span>${fmt(r.out)}`:''}</td>
+        <td class="num">${fmt(r.bal)}</td></tr>`;
+    }
+    if(i===ci){
+      return `<tr class="cur" id="cr${i}"><td class="mon">${mon}</td><td class="day">${r.day}</td><td class="sum">？</td>
+        <td class="num"><button type="button" class="cellbtn" id="cIn">収入に記入</button></td>
+        <td class="num"><button type="button" class="cellbtn" id="cOut">支出に記入</button></td>
+        <td class="num"></td></tr>`;
+    }
+    return `<tr><td class="mon"></td><td class="day"></td><td class="sum"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>`;
+  }).join('');
+  if(ci<CASH.length){
+    $('cIn').addEventListener('click',()=>cashAnswer('in'));
+    $('cOut').addEventListener('click',()=>cashAnswer('out'));
+  }
+  if(flashRow!=null){const tr=$('cr'+flashRow);if(tr)tr.querySelectorAll('td').forEach(td=>retrigger(td,'flash'));}
+  $('cDone').hidden=ci<CASH.length;
+}
+function cashAnswer(side){
+  const r=CASH[ci],ok=(side==='in')===!!r.in;
+  if(ok){
+    sOK();
+    $('cHint').className='hint good';
+    $('cHint').textContent=r.in?`現金が増えたので、左の「収入」に記入。残高は ${fmt(r.bal)} 円。`:`現金が減ったので、右の「支出」に記入。残高は ${fmt(r.bal)} 円。`;
+    ci++;renderCash(ci-1);
+    if(ci===CASH.length){sFIN();$('cHint').className='hint good';$('cHint').textContent='7月の残高は 6,000 円。これが8月1日の残金です！';}
+  }else{
+    sNG();
+    retrigger($(side==='in'?'cIn':'cOut'),'shake');
+    $('cHint').className='hint';
+    $('cHint').textContent='この取引で、財布の中の現金は増える？減る？ 増えたら左（収入）、減ったら右（支出）です。';
+  }
+}
+
+/* ========== ② 簿記 ========== */
+const TYPE={'現金':'A','商品':'A','備品':'A','借入金':'L','資本金':'E','商品販売益':'R','給料':'X','支払家賃':'X'};
+const J=[
+  {t:'現金￥1,000,000を元入れし、営業を開始した。',w:'元入れ … お店を始めるためにお金を出すこと。出したお金は「資本金」になります。',
+   c:[['現金',1000000,'D'],['資本金',1000000,'C']]},
+  {t:'営業用のレジ￥200,000を購入し、代金は現金で支払った。',w:'レジのように、お店で長く使う道具は「備品」といいます。',
+   c:[['備品',200000,'D'],['現金',200000,'C']]},
+  {t:'商品￥500,000を仕入れ、代金は現金で支払った。',w:'仕入れ … 売るための商品を買うこと。',
+   c:[['商品',500000,'D'],['現金',500000,'C']]},
+  {t:'商品￥500,000を￥800,000で販売し、代金は現金で受け取った。',w:'500,000円の商品を800,000円で売ったので、儲けは300,000円（商品販売益）です。',
+   c:[['商品',500000,'C'],['現金',800000,'D'],['商品販売益',300000,'C']]},
+  {t:'１年分の家賃￥120,000を、現金で支払った。',w:'お店の家賃は「支払家賃」といいます。',
+   c:[['現金',120000,'C'],['支払家賃',120000,'D']]},
+  {t:'従業員に給料￥100,000を、現金で支払った。',w:null,
+   c:[['現金',100000,'C'],['給料',100000,'D']]},
+  {t:'現金￥1,000,000を、銀行から借り入れた。',w:'あとで返すお金は「借入金」といいます。',
+   c:[['借入金',1000000,'C'],['現金',1000000,'D']]},
+  {t:'商品￥1,200,000を仕入れ、代金は現金で支払った。',w:null,
+   c:[['商品',1200000,'D'],['現金',1200000,'C']]},
+  {t:'商品￥1,000,000を￥1,600,000で販売し、代金は現金で受け取った。',w:'1,000,000円の商品を1,600,000円で売ったので、儲けは600,000円です。',
+   c:[['商品',1000000,'C'],['商品販売益',600000,'C'],['現金',1600000,'D']]}
+];
+let ji=0,placed=new Set(),sel=null,acc={},prevStmt={};
+
+function renderJournal(){
+  const done=ji>=J.length;
+  const q=J[Math.min(ji,J.length-1)];
+  $('prog').innerHTML=`<span>取引</span>`+J.map((_,i)=>`<i class="${i<ji?'d':i===ji?'c':''}"></i>`).join('')+`<span>${Math.min(ji+1,J.length)} / ${J.length}</span>`;
+  $('jCard').innerHTML=`<span class="meta">取引 ${Math.min(ji+1,J.length)}</span><span class="txt">${q.t}</span>${q.w?`<span class="word">${q.w}</span>`:''}`;
+  const complete=placed.size===q.c.length;
+  $('chips').innerHTML=q.c.map(([a,v],i)=>`<button type="button" class="chip" id="chip${i}" data-i="${i}" aria-pressed="${sel===i}" ${placed.has(i)?'disabled':''}><span>${a}</span><span class="v">${fmt(v)}</span></button>`).join('')
+    +(complete?`<span class="empty">仕訳ができました！</span>`:'');
+  $('chips').querySelectorAll('.chip:not(:disabled)').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i;sel=sel===i?null:i;renderJournal();
+    if(sel!==null){$('jHint').className='hint good';$('jHint').textContent='借方（左）か貸方（右）、どちらに書くかな？';}
+  }));
+  ['D','C'].forEach(s=>{
+    const rows=q.c.map((x,i)=>({x,i})).filter(o=>placed.has(o.i)&&o.x[2]===s);
+    $('rows'+s).innerHTML=rows.length?rows.map(o=>`<span class="jrow" id="jr${o.i}"><span class="ac">${o.x[0]}</span><span class="v">${fmt(o.x[1])}</span></span>`).join('')
+      :`<span class="ph">${s==='D'?'借方':'貸方'}</span>`;
+    $('z'+s).classList.toggle('ready',sel!==null);
+    $('z'+s).disabled=complete;
+  });
+  $('nextJ').hidden=!(complete&&ji<J.length-1);
+  $('finalBox').hidden=!(complete&&ji===J.length-1);
+  $('bsPane').classList.toggle('final',complete&&ji===J.length-1);
+  $('plPane').classList.toggle('final',complete&&ji===J.length-1);
+}
+
+function zoneClick(s){
+  const q=J[ji];
+  if(placed.size===q.c.length)return;
+  if(sel===null){$('jHint').className='hint';$('jHint').textContent='まず上の札をえらんでから、借方か貸方をクリックしよう。';return;}
+  const [a,,side]=q.c[sel];
+  if(side===s){
+    sOK();placed.add(sel);const i=sel;sel=null;
+    $('jHint').className='hint good';
+    $('jHint').textContent=a==='現金'?(s==='D'?'現金が増えたので借方（左）！':'現金が減ったので貸方（右）！'):'正解！現金の反対側に書きました。';
+    renderJournal();retrigger($('jr'+i),'flash');
+    if(placed.size===q.c.length){
+      q.c.forEach(([a,v,sd])=>{const t=TYPE[a],plus=(t==='A'||t==='X')?sd==='D':sd==='C';acc[a]=(acc[a]||0)+(plus?v:-v);});
+      renderStatements(true);
+      if(ji===J.length-1){sFIN();$('jHint').className='hint good';$('jHint').textContent='すべての仕訳が完成！右の当期純利益を見比べてみよう。';}
+      else{$('jHint').className='hint good';$('jHint').textContent='仕訳が完成！貸借対照表と損益計算書が自動で書きかわりました。';}
+    }
+  }else{
+    sNG();retrigger($('z'+s),'shake');
+    const cashPlaced=q.c.some((x,i)=>x[0]==='現金'&&placed.has(i));
+    $('jHint').className='hint';
+    if(a==='現金')$('jHint').textContent='現金は増えた？減った？ 現金出納帳と同じで、増えたら借方（左）、減ったら貸方（右）です。';
+    else if(cashPlaced)$('jHint').textContent='「現金」の反対側に書きます。現金はどちらに書いたかな？';
+    else $('jHint').textContent='先に「現金」から考えてみよう。現金が増えた？減った？ その反対側に書くのがコツです。';
+  }
+}
+$('zD').addEventListener('click',()=>zoneClick('D'));
+$('zC').addEventListener('click',()=>zoneClick('C'));
+$('nextJ').addEventListener('click',()=>{ji++;placed=new Set();sel=null;$('jHint').textContent='';renderJournal();});
+
+function tTable(lh,rh,L,R,keyPfx){
+  const n=Math.max(L.length,R.length,3);
+  const cell=(row,side)=>row?`<td class="${row.ni?'ni':''}" id="${keyPfx}-${side}-${row.k}"><span class="ac">${row.k}</span></td><td class="v ${row.ni?'ni':''}" id="${keyPfx}-${side}-${row.k}-v">${fmt(row.v)}</td>`:'<td></td><td class="v"></td>';
+  let h=`<div class="tbl"><table><thead><tr><th colspan="2">${lh}</th><th colspan="2">${rh}</th></tr></thead><tbody>`;
+  for(let i=0;i<n;i++)h+=`<tr>${cell(L[i],'L')}${cell(R[i],'R')}</tr>`;
+  const sl=L.reduce((s,r)=>s+r.v,0),sr=R.reduce((s,r)=>s+r.v,0);
+  h+=`<tr class="tot"><td></td><td class="v">${fmt(sl)}</td><td></td><td class="v">${fmt(sr)}</td></tr></tbody></table></div>`;
+  return h;
+}
+function renderStatements(doFlash){
+  const g=k=>acc[k]||0;
+  const has=Object.values(acc).some(v=>v!==0);
+  if(!has){
+    $('bs').innerHTML='<p class="empty">仕訳をすると、ここに自動で記入されます。</p>';
+    $('pl').innerHTML='<p class="empty">仕訳をすると、ここに自動で記入されます。</p>';
+    prevStmt={};return;
+  }
+  const rows=ks=>ks.filter(k=>g(k)!==0).map(k=>({k,v:g(k)}));
+  const ni=g('商品販売益')-g('給料')-g('支払家賃');
+  const bsL=rows(['現金','商品','備品']),bsR=rows(['借入金','資本金']);
+  const plL=rows(['給料','支払家賃']),plR=rows(['商品販売益']);
+  if(ni>0){bsR.push({k:'当期純利益',v:ni,ni:1});plL.push({k:'当期純利益',v:ni,ni:1});}
+  if(ni<0){bsL.push({k:'当期純損失',v:-ni,ni:1});plR.push({k:'当期純損失',v:-ni,ni:1});}
+  $('bs').innerHTML=tTable('資　産','負債および純資産',bsL,bsR,'bs')+`<div class="cap"><span>資産</span><span>負債・純資産</span></div>`;
+  $('pl').innerHTML=tTable('費　用','収　益',plL,plR,'pl')+`<div class="cap"><span>費用</span><span>収益</span></div>`;
+  const now={};
+  [['bs',bsL,'L'],['bs',bsR,'R'],['pl',plL,'L'],['pl',plR,'R']].forEach(([p,arr,s])=>arr.forEach(r=>now[`${p}-${s}-${r.k}`]=r.v));
+  if(doFlash)Object.keys(now).forEach(k=>{if(prevStmt[k]!==now[k]){const a=$(k),b=$(k+'-v');if(a)retrigger(a,'flash');if(b)retrigger(b,'flash');}});
+  prevStmt=now;
+}
+
+/* ---------- ステップ切り替え・リセット ---------- */
+function setStep(n){
+  $('step1').hidden=n!==1;$('step2').hidden=n!==2;
+  $('st1').setAttribute('aria-pressed',n===1);$('st2').setAttribute('aria-pressed',n===2);
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+$('st1').addEventListener('click',()=>setStep(1));
+$('st2').addEventListener('click',()=>setStep(2));
+$('toStep2').addEventListener('click',()=>setStep(2));
+
+let resetArm=null;
+$('reset').addEventListener('click',()=>{
+  const b=$('reset');
+  if(!resetArm){b.textContent='本当に最初から？ もう一度押すとやり直します';b.classList.add('warn');resetArm=setTimeout(()=>{resetArm=null;b.textContent='最初からやり直す';b.classList.remove('warn');},4000);return;}
+  clearTimeout(resetArm);resetArm=null;b.textContent='最初からやり直す';b.classList.remove('warn');
+  ci=0;ji=0;placed=new Set();sel=null;acc={};prevStmt={};
+  $('cHint').textContent='';$('jHint').textContent='';
+  renderCash();renderJournal();renderStatements(false);setStep(1);
+});
+
+renderCash();renderJournal();renderStatements(false);
+})();
+</script>
+
+</body></html>
